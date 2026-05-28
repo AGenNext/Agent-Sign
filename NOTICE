@@ -1,0 +1,5 @@
+Agent-Sign
+Copyright 2026 AGenNext
+
+This product includes command wrappers for Sigstore Cosign.
+Cosign is a Sigstore project. See https://www.sigstore.dev/.

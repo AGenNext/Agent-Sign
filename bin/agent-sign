@@ -1,0 +1,76 @@
+#!/bin/sh
+set -eu
+
+COMMAND="${1:-}"
+if [ -n "$COMMAND" ]; then
+  shift
+fi
+
+usage() {
+  cat >&2 <<'USAGE'
+usage:
+  agent-sign sign <image-ref>
+  agent-sign verify <image-ref> --identity <certificate-identity-regexp> [--issuer <oidc-issuer>]
+
+examples:
+  agent-sign sign ghcr.io/agennext/agent-search:latest
+  agent-sign verify ghcr.io/agennext/agent-search:latest --identity 'https://github.com/AGenNext/Agent-Search/.github/workflows/oci-publish.yml@refs/heads/main'
+USAGE
+}
+
+need_cosign() {
+  if ! command -v cosign >/dev/null 2>&1; then
+    echo "cosign is required. Install from https://docs.sigstore.dev/cosign/installation/" >&2
+    exit 69
+  fi
+}
+
+case "$COMMAND" in
+  sign)
+    IMAGE_REF="${1:-}"
+    if [ -z "$IMAGE_REF" ]; then
+      usage
+      exit 64
+    fi
+    need_cosign
+    cosign sign --yes "$IMAGE_REF"
+    ;;
+  verify)
+    IMAGE_REF="${1:-}"
+    if [ -n "$IMAGE_REF" ]; then
+      shift
+    fi
+    IDENTITY=""
+    ISSUER="https://token.actions.githubusercontent.com"
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        --identity)
+          IDENTITY="${2:-}"
+          shift 2
+          ;;
+        --issuer)
+          ISSUER="${2:-}"
+          shift 2
+          ;;
+        *)
+          echo "unknown option: $1" >&2
+          usage
+          exit 64
+          ;;
+      esac
+    done
+    if [ -z "$IMAGE_REF" ] || [ -z "$IDENTITY" ]; then
+      usage
+      exit 64
+    fi
+    need_cosign
+    cosign verify \
+      --certificate-identity-regexp "$IDENTITY" \
+      --certificate-oidc-issuer "$ISSUER" \
+      "$IMAGE_REF"
+    ;;
+  *)
+    usage
+    exit 64
+    ;;
+esac

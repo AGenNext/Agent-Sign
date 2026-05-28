@@ -1,0 +1,6 @@
+version = 1
+
+[[annotations]]
+path = ["README.md", "Makefile", ".gitignore", "NOTICE", "REUSE.toml", "bin/agent-sign"]
+SPDX-FileCopyrightText = "2026 AGenNext"
+SPDX-License-Identifier = "Apache-2.0"
